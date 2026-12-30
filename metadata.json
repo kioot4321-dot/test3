@@ -1,0 +1,6 @@
+{
+  "name": "상리주공 안드로이드 Flutter 순찰앱 스튜디오",
+  "description": "기존 Flask 관제 서버와 연동되는 풀 네이티브 Android Flutter 다크 순찰앱 소스코드, GitHub Actions APK 자동 빌드 설정 및 실시간 인터랙티브 프리뷰.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -8,3 +8,5 @@
 -dontwarn com.google.mlkit.vision.text.japanese.**
 -dontwarn com.google.mlkit.vision.text.korean.**
 -dontwarn com.google.mlkit.vision.text.latin.**
+-dontwarn com.google.android.play.core.**
+-dontwarn javax.annotation.**

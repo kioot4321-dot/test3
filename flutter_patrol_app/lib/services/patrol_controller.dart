@@ -45,6 +45,31 @@ class PatrolController extends ChangeNotifier {
       .toList()
     ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
+  /// Unique non-empty license plates from resident, illegal, and visitor DBs
+  /// used to cross-check OCR scan results by last 4 digits.
+  List<String> get allKnownPlateNumbers {
+    final seen = <String>{};
+    final result = <String>[];
+    void addPlate(String raw) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty || trimmed == '-' || trimmed == '미등록') return;
+      final key = trimmed.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+      if (seen.add(key)) {
+        result.add(trimmed);
+      }
+    }
+    for (final v in illegals) {
+      addPlate(v.carNum);
+    }
+    for (final v in vehicles) {
+      addPlate(v.carNum);
+    }
+    for (final v in visitors) {
+      addPlate(v.carNum);
+    }
+    return result;
+  }
+
   Future<void> initialize() async {
     stage = PatrolAppStage.checkingDb;
     notifyListeners();

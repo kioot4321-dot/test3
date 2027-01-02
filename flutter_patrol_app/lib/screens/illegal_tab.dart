@@ -270,8 +270,23 @@ class _AddIllegalDialogState extends State<_AddIllegalDialog> {
     final result = await openPlateScanner(
       context,
       mode: PlateScannerMode.scanPlate,
+      knownPlates: widget.controller.allKnownPlateNumbers,
+      apiService: widget.controller.api,
     );
     if (!mounted || result == null) return;
+    if (result.authRequired || result.blocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.blocked
+                ? '접근이 차단되었거나 앱 헤더 인증에 실패했습니다. 상태를 확인합니다.'
+                : '로그인 토큰이 만료되었습니다. 세션 상태를 확인합니다.',
+          ),
+        ),
+      );
+      await widget.controller.refreshSessionPermissions();
+      if (!mounted || widget.controller.session == null) return;
+    }
     setState(() {
       final plate = result.fullPlate ?? result.last4;
       if (plate != null && plate.isNotEmpty) {

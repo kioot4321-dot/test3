@@ -38,8 +38,19 @@ class _SearchTabState extends State<SearchTab> {
     final result = await openPlateScanner(
       context,
       mode: PlateScannerMode.scanPlate,
+      knownPlates: widget.controller.allKnownPlateNumbers,
+      apiService: widget.controller.api,
     );
     if (!mounted || result == null) return;
+    if (result.authRequired || result.blocked) {
+      _toast(
+        result.blocked
+            ? '접근이 차단되었거나 앱 헤더 인증에 실패했습니다. 상태를 확인합니다.'
+            : '로그인 토큰이 만료되었습니다. 세션 상태를 확인합니다.',
+      );
+      await widget.controller.refreshSessionPermissions();
+      if (!mounted || widget.controller.session == null) return;
+    }
     final last4 = result.last4;
     if (last4 == null || last4.isEmpty) return;
 
@@ -512,17 +523,52 @@ class _SearchTabState extends State<SearchTab> {
               const Divider(color: PatrolColors.borderDark, height: 18),
               body,
               const SizedBox(height: 14),
-              OutlinedButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: PatrolColors.textSecondary,
-                  side: const BorderSide(color: PatrolColors.borderDark),
-                  minimumSize: const Size.fromHeight(42),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PatrolColors.textSecondary,
+                        side: const BorderSide(color: PatrolColors.borderDark),
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        '닫기',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                ),
-                child: const Text('닫기', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        _scanPlateAndLookup();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0E7490),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.document_scanner_rounded,
+                        size: 17,
+                      ),
+                      label: const Text(
+                        '다른 차 스캔',
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

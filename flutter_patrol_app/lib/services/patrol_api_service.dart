@@ -36,6 +36,22 @@ class PatrolDatabaseSnapshot {
   });
 }
 
+class PlateOcrResponse {
+  final bool success;
+  final String plate;
+  final String last4;
+  final String rawText;
+  final String message;
+
+  const PlateOcrResponse({
+    required this.success,
+    this.plate = '',
+    this.last4 = '',
+    this.rawText = '',
+    this.message = '',
+  });
+}
+
 class PatrolApiService {
   static const String _clientHeader = 'sangri-standalone-v1';
   static const Duration _timeout = Duration(seconds: 7);
@@ -690,6 +706,76 @@ class PatrolApiService {
       );
     } catch (e) {
       return ApiResponse(ok: false, statusCode: 0, message: '민원 완료 전송 오류: $e');
+    }
+  }
+
+  /// 10) POST /api/patrol/ocr-plate (in-memory plate OCR, no server storage)
+  Future<ApiResponse<PlateOcrResponse>> recognizePlateOcr({
+    required String imageDataUrl,
+  }) async {
+    if (normalizeServerUrl(baseUrl).isEmpty) {
+      return const ApiResponse(
+        ok: false,
+        statusCode: 0,
+        message: '서버 주소 미설정',
+      );
+    }
+    try {
+      final res = await http
+          .post(
+            _uri('/api/patrol/ocr-plate'),
+            headers: _headers(jsonBody: true),
+            body: jsonEncode({'image': imageDataUrl}),
+          )
+          .timeout(const Duration(seconds: 5));
+      final json = _decodeJsonMap(res.body);
+
+      if (res.statusCode == 200 && json != null) {
+        return ApiResponse(
+          ok: true,
+          statusCode: 200,
+          data: PlateOcrResponse(
+            success: json['success'] == true,
+            plate: (json['plate'] ?? '').toString().trim(),
+            last4: (json['last4'] ?? '').toString().trim(),
+            rawText: (json['rawText'] ?? '').toString().trim(),
+            message: (json['message'] ?? '').toString().trim(),
+          ),
+        );
+      }
+
+      if (res.statusCode == 401) {
+        return ApiResponse(
+          ok: false,
+          statusCode: 401,
+          authRequired: true,
+          message: json?['message']?.toString() ?? '인증 세션이 만료되었습니다.',
+        );
+      }
+
+      if (res.statusCode == 403) {
+        return ApiResponse(
+          ok: false,
+          statusCode: 403,
+          blocked: json?['blocked'] == true,
+          message: json?['message']?.toString() ?? '접속이 차단되었거나 앱 헤더가 올바르지 않습니다.',
+        );
+      }
+
+      return ApiResponse(
+        ok: false,
+        statusCode: res.statusCode,
+        message: json?['message']?.toString() ??
+            (res.statusCode == 503
+                ? 'PC 관제 OCR 패키지 미설치(503)'
+                : 'PC 번호판 판독 실패 (HTTP ${res.statusCode})'),
+      );
+    } catch (e) {
+      return ApiResponse(
+        ok: false,
+        statusCode: 0,
+        message: 'PC 번호판 판독 연결 실패: $e',
+      );
     }
   }
 }

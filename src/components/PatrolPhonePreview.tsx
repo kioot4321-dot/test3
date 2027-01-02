@@ -1481,13 +1481,26 @@ export const PatrolPhonePreview: React.FC<PatrolPhonePreviewProps> = ({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => setLookupResult(null)}
-                className="w-full rounded-xl border border-[#3c4043] bg-[#282a2d] py-2.5 font-bold text-slate-300"
-              >
-                닫기
-              </button>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLookupResult(null)}
+                  className="rounded-xl border border-[#3c4043] bg-[#282a2d] py-2.5 font-bold text-slate-300"
+                >
+                  닫기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupResult(null);
+                    setScannerTarget('search');
+                  }}
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-cyan-700 py-2.5 font-extrabold text-white hover:bg-cyan-600"
+                >
+                  <ScanLine className="h-4 w-4" />
+                  <span>다른 차 스캔</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
